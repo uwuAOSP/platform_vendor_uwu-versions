@@ -1,8 +1,11 @@
-# Canonical uwuAOSP source version.
-# Keep the revision as an integer. Display padding is applied by consumers.
-UWU_VERSION_MAJOR := 17
-UWU_VERSION_QPR := 0
-UWU_VERSION_REVISION := 183
+# Android Make forbids reading TARGET_RELEASE directly. Use the release SDK flag.
+ifeq ($(RELEASE_PLATFORM_SDK_VERSION_FULL),37.0)
+include vendor/uwu-versions/versions/17.0.mk
+else ifeq ($(RELEASE_PLATFORM_SDK_VERSION_FULL),37.2)
+include vendor/uwu-versions/versions/17.2.mk
+else
+$(error Unsupported RELEASE_PLATFORM_SDK_VERSION_FULL for uwuAOSP: '$(RELEASE_PLATFORM_SDK_VERSION_FULL)')
+endif
 
 ifeq ($(shell test $(UWU_VERSION_REVISION) -lt 1000 && printf true),true)
 UWU_RELEASE_REVISION_DISPLAY := $(shell printf '%03d' '$(UWU_VERSION_REVISION)')

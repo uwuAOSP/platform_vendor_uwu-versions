@@ -3,6 +3,14 @@ name: Release Snapshot
 on:
   workflow_dispatch:
     inputs:
+      target_release:
+        description: "AOSP release configuration"
+        required: true
+        type: choice
+        default: cp2a
+        options:
+          - cp2a
+          - cp4a
       revision:
         description: "uwu revision, for example 078 or 1200"
         required: true
@@ -20,7 +28,6 @@ jobs:
     runs-on: ubuntu-24.04
     env:
       MANIFEST_URL: https://github.com/uwuAOSP/platform_manifests.git
-      MANIFEST_BRANCH: uwu-17.0
       LINEAGE_REVISION: refs/heads/lineage-24.0
       FREEZE_JOBS: "32"
     steps:
@@ -34,13 +41,29 @@ jobs:
           sudo apt-get update
           sudo apt-get install --no-install-recommends -y git-lfs repo
 
+      - name: Select release line
+        env:
+          TARGET_RELEASE: ${{ inputs.target_release }}
+        run: |
+          case "$TARGET_RELEASE" in
+            cp2a) line=17.0; entry=default.xml ;;
+            cp4a) line=17.2; entry=17.2.xml ;;
+            *) echo "Unsupported TARGET_RELEASE: $TARGET_RELEASE" >&2; exit 1 ;;
+          esac
+          {
+            echo "VERSION_FILE=versions/$line.mk"
+            echo "MANIFEST_BRANCH=uwu-$line"
+            echo "SNAPSHOT_ENTRY=$entry"
+            echo "TARGET_RELEASE=$TARGET_RELEASE"
+          } >> "$GITHUB_ENV"
+
       - name: Validate release version
         id: version
         env:
           REQUESTED_REVISION: ${{ inputs.revision }}
         run: |
           VERSION="$(python3 tools/version_cli.py \
-            --version-file version.mk \
+            --version-file "$VERSION_FILE" \
             --allow-current \
             --revision "$REQUESTED_REVISION")"
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
@@ -69,11 +92,11 @@ jobs:
           BRANCH: ${{ github.ref_name }}
         run: |
           python3 tools/bump_version.py \
-            --version-file version.mk \
+            --version-file "$VERSION_FILE" \
             --released-revision "$REQUESTED_REVISION"
           git config user.name "uwuAOSP Release Bot"
           git config user.email "release-bot@uwuaosp.dev"
-          git add version.mk
+          git add "$VERSION_FILE"
           if ! git diff --cached --quiet; then
             git commit -m "version: Prepare release ${VERSION}"
           fi
@@ -88,7 +111,7 @@ jobs:
           python3 tools/freeze_manifest.py \
             --revision "$REQUESTED_REVISION" \
             --allow-current \
-            --version-file version.mk \
+            --version-file "$VERSION_FILE" \
             --manifest-url "$MANIFEST_URL" \
             --manifest-branch "$MANIFEST_BRANCH" \
             --lineage-revision "$LINEAGE_REVISION" \
@@ -100,11 +123,16 @@ jobs:
           VERSION: ${{ steps.version.outputs.version }}
           UWU_RELEASE_TOKEN: ${{ secrets.UWU_RELEASE_TOKEN }}
         run: |
+          remotes=(--controlled-remote uwuAOSP)
+          if [[ "$TARGET_RELEASE" == cp4a ]]; then
+            remotes+=(--controlled-remote uwuAOSP-external)
+          fi
           python3 tools/archive_refs.py \
             --manifest "manifest/${VERSION}.xml" \
             --version "$VERSION" \
             --manifest-url "$MANIFEST_URL" \
-            --lineage-revision "$LINEAGE_REVISION"
+            --lineage-revision "$LINEAGE_REVISION" \
+            "${remotes[@]}"
 
       - name: Upload frozen manifest artifact
         uses: actions/upload-artifact@v4
@@ -120,7 +148,17 @@ jobs:
         run: |
           git config user.name "uwuAOSP Release Bot"
           git config user.email "release-bot@uwuaosp.dev"
-          git add "manifest/${VERSION}.xml"
+          cat > "$SNAPSHOT_ENTRY" <<EOF
+          <?xml version='1.0' encoding='utf-8'?>
+          <!--
+          SPDX-FileCopyrightText: The uwuAOSP Project
+          SPDX-License-Identifier: Apache-2.0
+          -->
+          <manifest>
+            <include name="manifest/${VERSION}.xml" />
+          </manifest>
+          EOF
+          git add "$SNAPSHOT_ENTRY" "manifest/${VERSION}.xml"
           if git diff --cached --quiet; then
             echo "release ${VERSION} is already committed"
             exit 0

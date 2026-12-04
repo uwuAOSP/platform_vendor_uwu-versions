@@ -16,7 +16,7 @@ else:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--version-file", type=Path, default=Path("version.mk"))
+    parser.add_argument("--version-file", type=Path, default=Path("versions/17.0.mk"))
     parser.add_argument("--revision", required=True)
     parser.add_argument(
         "--allow-current",

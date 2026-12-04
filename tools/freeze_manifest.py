@@ -84,7 +84,7 @@ def main() -> int:
         action="store_true",
         help="allow the requested revision to equal the stored revision (for release retries)",
     )
-    parser.add_argument("--version-file", type=Path, default=Path("version.mk"))
+    parser.add_argument("--version-file", type=Path, default=Path("versions/17.0.mk"))
     parser.add_argument("--output", required=True, type=Path)
     parser.add_argument(
         "--manifest-url",

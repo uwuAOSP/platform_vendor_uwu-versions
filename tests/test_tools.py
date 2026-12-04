@@ -44,14 +44,14 @@ class VersionTest(unittest.TestCase):
         self.assertEqual(parse_version("17.0.078"), Version(17, 0, 78))
 
     def test_version_cli_accepts_a_future_revision(self) -> None:
-        current = read_version_mk(Path("version.mk"))
+        current = read_version_mk(Path("versions/17.0.mk"))
         future_revision = current.revision + 1
         result = subprocess.run(
             [
                 sys.executable,
                 "tools/version_cli.py",
                 "--version-file",
-                "version.mk",
+                "versions/17.0.mk",
                 "--revision",
                 str(future_revision),
             ],
@@ -66,13 +66,13 @@ class VersionTest(unittest.TestCase):
         )
 
     def test_version_cli_allows_current_revision_for_retry(self) -> None:
-        current = read_version_mk(Path("version.mk"))
+        current = read_version_mk(Path("versions/17.2.mk"))
         result = subprocess.run(
             [
                 sys.executable,
                 "tools/version_cli.py",
                 "--version-file",
-                "version.mk",
+                "versions/17.2.mk",
                 "--revision",
                 str(current.revision),
                 "--allow-current",

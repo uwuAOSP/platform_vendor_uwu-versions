@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Record the released revision in version.mk after a successful release."""
+"""Record the released revision in the selected version file."""
 
 from __future__ import annotations
 
@@ -23,7 +23,7 @@ _REVISION_LINE = re.compile(
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--version-file", type=Path, default=Path("version.mk"))
+    parser.add_argument("--version-file", type=Path, default=Path("versions/17.0.mk"))
     parser.add_argument("--released-revision", required=True)
     args = parser.parse_args()
 
@@ -37,7 +37,7 @@ def main() -> int:
             )
 
         if released == version.revision:
-            print(f"bump_version.py: version.mk is already {version.text}")
+            print(f"bump_version.py: {args.version_file} is already {version.text}")
             return 0
 
         original = args.version_file.read_text(encoding="utf-8")
@@ -47,7 +47,7 @@ def main() -> int:
         if replacements != 1:
             raise ValueError(f"unable to update UWU_VERSION_REVISION in {args.version_file}")
         args.version_file.write_text(updated, encoding="utf-8")
-        print(f"bump_version.py: version.mk is now {version.major}.{version.qpr}.{released:03d}")
+        print(f"bump_version.py: {args.version_file} is now {version.major}.{version.qpr}.{released:03d}")
     except (OSError, ValueError) as error:
         print(f"bump_version.py: {error}", file=sys.stderr)
         return 1
