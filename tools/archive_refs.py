@@ -268,23 +268,21 @@ def main() -> int:
                 )
             repositories.setdefault(project.url, set()).add(project.revision.lower())
 
-        archive_ref = f"refs/uwu/archive/{version.text}"
+        archive_base = f"refs/uwu/archive/{version.text}"
         for repo_url in sorted(repositories):
             shas = repositories[repo_url]
-            if len(shas) != 1:
-                raise ValueError(
-                    f"controlled repository has multiple release SHAs: {repo_url}"
+            for sha in sorted(shas):
+                # Sibling refs can coexist with the legacy flat release ref.
+                archive_ref = archive_base if len(shas) == 1 else f"{archive_base}-{sha}"
+                action = _create_or_verify(
+                    repo_url,
+                    sha,
+                    archive_ref,
+                    api_url=args.api_url,
+                    token=token,
+                    timeout=args.timeout,
                 )
-            sha = next(iter(shas))
-            action = _create_or_verify(
-                repo_url,
-                sha,
-                archive_ref,
-                api_url=args.api_url,
-                token=token,
-                timeout=args.timeout,
-            )
-            print(f"archive: {action} {repo_url} {archive_ref} -> {sha}", flush=True)
+                print(f"archive: {action} {repo_url} {archive_ref} -> {sha}", flush=True)
     except (OSError, ValueError, RuntimeError) as error:
         print(f"archive_refs.py: {error}", file=sys.stderr)
         return 1

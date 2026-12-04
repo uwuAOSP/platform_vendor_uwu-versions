@@ -63,3 +63,6 @@ with the same revision to resume.
 
 Both lines create archive refs for `uwuAOSP` projects. The `cp4a` workflow
 also creates archive refs for `uwuAOSP-external` projects.
+Repositories pinned to one SHA use `refs/uwu/archive/<version>`. When multiple
+checkout paths pin the same repository to different SHAs, each distinct SHA
+gets `refs/uwu/archive/<version>-<full-sha>`.

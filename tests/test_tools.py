@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 
 from pathlib import Path
+import os
 import subprocess
 import sys
 import tempfile
@@ -8,6 +9,7 @@ import unittest
 import xml.etree.ElementTree as ET
 from unittest.mock import patch
 
+from tools import archive_refs
 from tools.manifest_lib import (
     make_frozen,
     normalize_tree,
@@ -16,6 +18,42 @@ from tools.manifest_lib import (
     write_tree_immutable,
 )
 from tools.version_lib import Version, parse_revision, parse_version, read_version_mk
+
+
+class ArchiveRefsTest(unittest.TestCase):
+    @patch.dict(os.environ, {"UWU_RELEASE_TOKEN": "test-token"})
+    @patch("tools.archive_refs._create_or_verify", return_value="verified")
+    def test_shared_repository_archives_each_distinct_sha(self, archive) -> None:
+        first, second = "a" * 40, "b" * 40
+        with tempfile.TemporaryDirectory() as directory:
+            manifest = Path(directory) / "manifest.xml"
+            manifest.write_text(
+                f"""<manifest>
+                  <remote name="uwuAOSP-external" fetch="https://github.com/uwuAOSP-external/" />
+                  <default remote="uwuAOSP-external" />
+                  <project name="wlan" path="hardware/qcom/wlan" revision="{first}" />
+                  <project name="wlan" path="hardware/qcom-caf/wlan" revision="{second}" />
+                  <project name="wlan" path="duplicate" revision="{first}" />
+                  <project name="single" path="single" revision="{first}" />
+                </manifest>""",
+                encoding="utf-8",
+            )
+            with patch.object(sys, "argv", [
+                "archive_refs.py", "--manifest", str(manifest),
+                "--version", "17.2.001", "--controlled-remote", "uwuAOSP-external",
+            ]):
+                self.assertEqual(archive_refs.main(), 0)
+
+        base = "refs/uwu/archive/17.2.001"
+        url = "https://github.com/uwuAOSP-external"
+        self.assertEqual(
+            [call.args for call in archive.call_args_list],
+            [
+                (f"{url}/single", first, base),
+                (f"{url}/wlan", first, f"{base}-{first}"),
+                (f"{url}/wlan", second, f"{base}-{second}"),
+            ],
+        )
 
 
 class VersionTest(unittest.TestCase):
