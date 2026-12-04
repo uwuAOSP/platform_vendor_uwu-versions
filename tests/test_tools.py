@@ -103,24 +103,32 @@ class VersionTest(unittest.TestCase):
             Version(current.major, current.qpr, future_revision).text,
         )
 
+    def test_version_cli_accepts_first_release_from_zero(self) -> None:
+        self._check_version_cli(0, "001")
+
     def test_version_cli_allows_current_revision_for_retry(self) -> None:
-        current = read_version_mk(Path("versions/17.2.mk"))
-        result = subprocess.run(
-            [
-                sys.executable,
-                "tools/version_cli.py",
-                "--version-file",
-                "versions/17.2.mk",
-                "--revision",
-                str(current.revision),
-                "--allow-current",
-            ],
-            check=False,
-            capture_output=True,
-            text=True,
-        )
+        self._check_version_cli(1, "001", "--allow-current")
+
+    def _check_version_cli(self, stored: int, requested: str, *flags: str) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "version.mk"
+            path.write_text(
+                "UWU_VERSION_MAJOR := 17\n"
+                "UWU_VERSION_QPR := 2\n"
+                f"UWU_VERSION_REVISION := {stored}\n",
+                encoding="utf-8",
+            )
+            result = subprocess.run(
+                [
+                    sys.executable, "tools/version_cli.py",
+                    "--version-file", str(path), "--revision", requested, *flags,
+                ],
+                check=False,
+                capture_output=True,
+                text=True,
+            )
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(result.stdout.strip(), current.text)
+        self.assertEqual(result.stdout.strip(), "17.2.001")
 
     def test_bump_cli_records_requested_revision(self) -> None:
         with tempfile.TemporaryDirectory() as directory:

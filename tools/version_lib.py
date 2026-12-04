@@ -28,8 +28,8 @@ class Version:
             raise ValueError("Android major version must not be negative")
         if self.qpr < 0:
             raise ValueError("AOSP QPR must not be negative")
-        if self.revision < 1:
-            raise ValueError("uwu revision must be at least 1")
+        if self.revision < 0:
+            raise ValueError("uwu revision must not be negative")
 
     @property
     def revision_display(self) -> str:
@@ -41,7 +41,7 @@ class Version:
 
     @property
     def is_milestone(self) -> bool:
-        return self.revision % 100 == 0
+        return self.revision > 0 and self.revision % 100 == 0
 
 
 def parse_revision(value: str) -> int:
@@ -58,7 +58,8 @@ def parse_version(value: str) -> Version:
     match = _VERSION.fullmatch(value.strip())
     if not match:
         raise ValueError(f"invalid version: {value!r}")
-    return Version(*(int(part, 10) for part in match.groups()))
+    major, qpr, revision = match.groups()
+    return Version(int(major, 10), int(qpr, 10), parse_revision(revision))
 
 
 def read_version_mk(path: Path) -> Version:

@@ -50,9 +50,10 @@ Please note that generating sha1 from local source tree is NEVER allowed.
 ## GitHub Actions
 
 Run the `Release Snapshot` workflow manually, select `cp2a` or `cp4a`, and
-enter a revision greater than the revision stored for that line. The first
-17.2 release uses the preconfigured revision `001`; the workflow accepts the
-current revision for initial publication or retries. It initializes `platform_manifests` in a
+enter a revision greater than the revision stored for that line. A stored
+revision of `0` is allowed before the first release; enter `001` to publish
+it. Revision `000` cannot be published. The workflow accepts the current
+release revision for retries. It initializes `platform_manifests` in a
 temporary directory, never runs `repo sync`, freezes the manifest with 32
 workers, creates archive refs for controlled repositories, and commits the
 release in two stages. It first pushes a version-state commit and waits five
